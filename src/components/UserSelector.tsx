@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { User } from '../types/User';
 
 interface UserSelectorProps {
@@ -15,24 +15,19 @@ export const UserSelector = ({
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsOpen(false);
+    }
+  };
 
   const handleUserClick = (userId: number) => {
     onSelect(userId);
     setIsOpen(false);
+  };
+
+  const handleButtonClick = () => {
+    setIsOpen(!isOpen);
   };
 
   const selectedUser = users.find(u => u.id === selectedUserId);
@@ -42,6 +37,7 @@ export const UserSelector = ({
       ref={dropdownRef}
       data-cy="UserSelector"
       className={`dropdown ${isOpen ? 'is-active' : ''}`}
+      onBlur={handleBlur}
     >
       <div className="dropdown-trigger">
         <button
@@ -49,7 +45,7 @@ export const UserSelector = ({
           className="button"
           aria-haspopup="true"
           aria-controls="dropdown-menu"
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={handleButtonClick}
         >
           <span>{selectedUser ? selectedUser.name : 'Choose a user'}</span>
 

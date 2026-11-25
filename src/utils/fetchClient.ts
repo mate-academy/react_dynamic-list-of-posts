@@ -30,6 +30,10 @@ function request<T>(
   return wait(300)
     .then(() => fetch(BASE_URL + url, options))
     .then(async response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error ${response.status}`);
+      }
+
       const text = await response.text();
 
       return text ? JSON.parse(text) : ({} as T);

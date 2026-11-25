@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { Loader } from './Loader';
 import { NewCommentForm } from './NewCommentForm';
 import { client } from '../utils/fetchClient';
@@ -15,6 +16,11 @@ export const PostDetails = ({ post }: PostDetailsProps) => {
   const [commentsError, setCommentsError] = useState(false);
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const currentPostIdRef = useRef(post.id);
+
+  useEffect(() => {
+    currentPostIdRef.current = post.id;
+  }, [post.id]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -48,13 +54,17 @@ export const PostDetails = ({ post }: PostDetailsProps) => {
   const handleDeleteComment = (commentId: number) => {
     setDeleteError(null);
     const removedComment = comments.find(c => c.id === commentId);
+    const postIdAtDelete = currentPostIdRef.current;
 
     if (removedComment) {
       setComments(prev => prev.filter(c => c.id !== commentId));
       client.delete(`/comments/${commentId}`).catch(() => {
-        setComments(prev =>
-          [...prev, removedComment].sort((a, b) => a.id - b.id),
-        );
+        if (currentPostIdRef.current === postIdAtDelete) {
+          setComments(prev =>
+            [...prev, removedComment].sort((a, b) => a.id - b.id),
+          );
+        }
+
         setDeleteError('Unable to delete a comment');
       });
     }
@@ -144,4 +154,13 @@ export const PostDetails = ({ post }: PostDetailsProps) => {
       </div>
     </div>
   );
+};
+
+PostDetails.propTypes = {
+  post: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    userId: PropTypes.number.isRequired,
+    title: PropTypes.string.isRequired,
+    body: PropTypes.string.isRequired,
+  }).isRequired,
 };
