@@ -16,20 +16,14 @@ export const PostDetails = ({ post }: PostDetailsProps) => {
   const [commentsError, setCommentsError] = useState(false);
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const currentPostIdRef = useRef(post.id);
-
-  useEffect(() => {
-    currentPostIdRef.current = post.id;
-  }, [post.id]);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     let isCurrent = true;
 
+    mountedRef.current = true;
     setCommentsLoading(true);
     setCommentsError(false);
-    setComments([]);
-    setShowCommentForm(false);
-    setDeleteError(null);
 
     client
       .get<Comment[]>(`/comments?postId=${post.id}`)
@@ -48,24 +42,23 @@ export const PostDetails = ({ post }: PostDetailsProps) => {
 
     return () => {
       isCurrent = false;
+      mountedRef.current = false;
     };
   }, [post.id]);
 
   const handleDeleteComment = (commentId: number) => {
     setDeleteError(null);
     const removedComment = comments.find(c => c.id === commentId);
-    const postIdAtDelete = currentPostIdRef.current;
 
     if (removedComment) {
       setComments(prev => prev.filter(c => c.id !== commentId));
       client.delete(`/comments/${commentId}`).catch(() => {
-        if (currentPostIdRef.current === postIdAtDelete) {
+        if (mountedRef.current) {
           setComments(prev =>
             [...prev, removedComment].sort((a, b) => a.id - b.id),
           );
+          setDeleteError('Unable to delete a comment');
         }
-
-        setDeleteError('Unable to delete a comment');
       });
     }
   };

@@ -140,7 +140,9 @@ export const App = () => {
             )}
           >
             <div className="tile is-child box is-success">
-              {showSidebar && <PostDetails post={selectedPost!} />}
+              {showSidebar && (
+                <PostDetails key={selectedPost!.id} post={selectedPost!} />
+              )}
             </div>
           </div>
         </div>

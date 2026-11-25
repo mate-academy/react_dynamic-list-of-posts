@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { Post } from '../types/Post';
 
 interface PostsListProps {
@@ -49,3 +50,19 @@ export const PostsList = ({
     </table>
   </div>
 );
+
+PostsList.propTypes = {
+  posts: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.number.isRequired,
+      userId: PropTypes.number.isRequired,
+      title: PropTypes.string.isRequired,
+      body: PropTypes.string.isRequired,
+    }).isRequired,
+  ).isRequired,
+  selectedPostId: PropTypes.oneOfType([
+    PropTypes.number,
+    PropTypes.oneOf([null]),
+  ]),
+  onSelect: PropTypes.func.isRequired,
+};

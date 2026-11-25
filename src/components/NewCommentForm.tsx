@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useState, FormEvent, ChangeEvent } from 'react';
 import { client } from '../utils/fetchClient';
 import { CommentData, Comment } from '../types/Comment';
@@ -215,4 +216,9 @@ export const NewCommentForm = ({ postId, onSubmit }: NewCommentFormProps) => {
       </div>
     </form>
   );
+};
+
+NewCommentForm.propTypes = {
+  postId: PropTypes.number.isRequired,
+  onSubmit: PropTypes.func.isRequired,
 };
