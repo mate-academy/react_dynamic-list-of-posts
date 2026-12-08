@@ -1,107 +1,151 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Post } from '../types/Post';
+import { Comment } from '../types/Comment';
+import { getComments, addComment, deleteComment } from '../api';
 import { Loader } from './Loader';
 import { NewCommentForm } from './NewCommentForm';
+import { CommentItem } from './CommentItem';
 
-export const PostDetails: React.FC = () => {
+type Props = {
+  post: Post;
+};
+
+type CommentData = Pick<Comment, 'name' | 'email' | 'body'>;
+
+export const PostDetails: React.FC<Props> = ({ post }) => {
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const [deletingIds, setDeletingIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    setIsLoading(true);
+    setHasError(false);
+    setComments([]);
+
+    getComments(post.id)
+      .then(commentsFromServer => {
+        if (isActive) {
+          setComments(commentsFromServer);
+        }
+      })
+      .catch(() => {
+        if (isActive) {
+          setHasError(true);
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [post.id]);
+
+  const handleAddComment = async (data: CommentData) => {
+    const newComment = await addComment({
+      ...data,
+      postId: post.id,
+    });
+
+    setComments(currentComments => [...currentComments, newComment]);
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    if (deletingIds.includes(commentId)) {
+      return;
+    }
+
+    setDeleteError(false);
+    setDeletingIds(currentIds => [...currentIds, commentId]);
+
+    try {
+      await deleteComment(commentId);
+
+      setComments(currentComments =>
+        currentComments.filter(comment => comment.id !== commentId),
+      );
+    } catch {
+      setDeleteError(true);
+    } finally {
+      setDeletingIds(currentIds => currentIds.filter(id => id !== commentId));
+    }
+  };
+
+  const visibleComments = comments.filter(
+    comment => !deletingIds.includes(comment.id),
+  );
+
   return (
     <div className="content" data-cy="PostDetails">
-      <div className="content" data-cy="PostDetails">
-        <div className="block">
-          <h2 data-cy="PostTitle">
-            #18: voluptate et itaque vero tempora molestiae
-          </h2>
+      <div className="block">
+        <h2 data-cy="PostTitle">
+          #{post.id}: {post.title}
+        </h2>
 
-          <p data-cy="PostBody">
-            eveniet quo quis laborum totam consequatur non dolor ut et est
-            repudiandae est voluptatem vel debitis et magnam
-          </p>
-        </div>
+        <p data-cy="PostBody">{post.body}</p>
+      </div>
 
-        <div className="block">
-          <Loader />
+      <div className="block">
+        {isLoading && <Loader />}
 
+        {!isLoading && hasError && (
           <div className="notification is-danger" data-cy="CommentsError">
             Something went wrong
           </div>
+        )}
 
-          <p className="title is-4" data-cy="NoCommentsMessage">
-            No comments yet
-          </p>
+        {!isLoading && !hasError && (
+          <>
+            {visibleComments.length === 0 ? (
+              <p className="title is-4" data-cy="NoCommentsMessage">
+                No comments yet
+              </p>
+            ) : (
+              <>
+                <p className="title is-4">Comments:</p>
 
-          <p className="title is-4">Comments:</p>
+                {visibleComments.map(comment => (
+                  <CommentItem
+                    key={comment.id}
+                    comment={comment}
+                    onDelete={handleDeleteComment}
+                  />
+                ))}
+              </>
+            )}
 
-          <article className="message is-small" data-cy="Comment">
-            <div className="message-header">
-              <a href="mailto:misha@mate.academy" data-cy="CommentAuthor">
-                Misha Hrynko
-              </a>
-              <button
-                data-cy="CommentDelete"
-                type="button"
-                className="delete is-small"
-                aria-label="delete"
+            {deleteError && (
+              <div
+                className="notification is-danger"
+                data-cy="DeleteCommentError"
               >
-                delete button
-              </button>
-            </div>
+                Unable to delete a comment. Please try again.
+              </div>
+            )}
 
-            <div className="message-body" data-cy="CommentBody">
-              Some comment
-            </div>
-          </article>
-
-          <article className="message is-small" data-cy="Comment">
-            <div className="message-header">
-              <a href="mailto:misha@mate.academy" data-cy="CommentAuthor">
-                Misha Hrynko
-              </a>
-
+            {!isFormOpen && (
               <button
-                data-cy="CommentDelete"
+                data-cy="WriteCommentButton"
                 type="button"
-                className="delete is-small"
-                aria-label="delete"
+                className="button is-link"
+                onClick={() => setIsFormOpen(true)}
               >
-                delete button
+                Write a comment
               </button>
-            </div>
-            <div className="message-body" data-cy="CommentBody">
-              One more comment
-            </div>
-          </article>
-
-          <article className="message is-small" data-cy="Comment">
-            <div className="message-header">
-              <a href="mailto:misha@mate.academy" data-cy="CommentAuthor">
-                Misha Hrynko
-              </a>
-
-              <button
-                data-cy="CommentDelete"
-                type="button"
-                className="delete is-small"
-                aria-label="delete"
-              >
-                delete button
-              </button>
-            </div>
-
-            <div className="message-body" data-cy="CommentBody">
-              {'Multi\nline\ncomment'}
-            </div>
-          </article>
-
-          <button
-            data-cy="WriteCommentButton"
-            type="button"
-            className="button is-link"
-          >
-            Write a comment
-          </button>
-        </div>
-
-        <NewCommentForm />
+            )}
+          </>
+        )}
       </div>
+
+      {isFormOpen && <NewCommentForm onAdd={handleAddComment} />}
     </div>
   );
 };
