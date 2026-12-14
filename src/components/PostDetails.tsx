@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Loader } from './Loader';
 import { NewCommentForm } from './NewCommentForm';
 import { Post } from '../types/Post';
@@ -16,6 +16,7 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
   const [commentsError, setCommentsError] = useState('');
   const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const isActiveRef = useRef(true);
 
   useEffect(() => {
     setIsCommentsLoading(true);
@@ -24,6 +25,8 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
     setIsCommentFormOpen(false);
     setDeleteError('');
     let isCurrent = true;
+
+    isActiveRef.current = true;
 
     getPostComments(post.id)
       .then(loadedComments => {
@@ -44,11 +47,16 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
 
     return () => {
       isCurrent = false;
+      isActiveRef.current = false;
     };
   }, [post.id]);
 
   const handleAddComment = (data: CommentData) => {
     return addComment(post.id, data).then(createdComment => {
+      if (!isActiveRef.current) {
+        return;
+      }
+
       setComments(currentComments => [...currentComments, createdComment]);
     });
   };
@@ -66,6 +74,10 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
     setDeleteError('');
 
     return deleteComment(commentId).catch(() => {
+      if (!isActiveRef.current) {
+        return;
+      }
+
       setComments(currentComments => [...currentComments, commentToDelete]);
       setDeleteError('Unable to delete a comment');
     });

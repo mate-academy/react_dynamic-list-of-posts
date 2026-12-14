@@ -64,6 +64,18 @@ export const App = () => {
     };
   }, [selectedUser]);
 
+  const handleSelectUser = (user: User) => {
+    if (user.id === selectedUser?.id) {
+      return;
+    }
+
+    setPosts([]);
+    setSelectedPost(null);
+    setPostError('');
+    setIsPostLoading(true);
+    setSelectedUser(user);
+  };
+
   return (
     <main className="section">
       <div className="container">
@@ -73,7 +85,7 @@ export const App = () => {
               <div className="block">
                 <UserSelector
                   users={users}
-                  onSelect={setSelectedUser}
+                  onSelect={handleSelectUser}
                   selectedUser={selectedUser}
                 />
                 {usersError && <p className="help is-danger">{usersError}</p>}
@@ -127,7 +139,9 @@ export const App = () => {
             )}
           >
             <div className="tile is-child box is-success ">
-              {selectedPost && <PostDetails post={selectedPost} />}
+              {selectedPost && (
+                <PostDetails key={selectedPost.id} post={selectedPost} />
+              )}
             </div>
           </div>
         </div>
