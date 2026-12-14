@@ -36,14 +36,32 @@ export const App = () => {
       return;
     }
 
+    let isCurrent = true;
+
     setSelectedPost(null);
     setIsPostLoading(true);
     setPostError('');
     setPosts([]);
     getUserPosts(selectedUser.id)
-      .then(setPosts)
-      .catch(() => setPostError('Something went wrong!'))
-      .finally(() => setIsPostLoading(false));
+      .then(loadedPosts => {
+        if (isCurrent) {
+          setPosts(loadedPosts);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setPostError('Something went wrong!');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsPostLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
   }, [selectedUser]);
 
   return (

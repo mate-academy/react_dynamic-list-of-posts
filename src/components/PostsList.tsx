@@ -1,6 +1,7 @@
 import React from 'react';
 import { Post } from '../types/Post';
 import classNames from 'classnames';
+import PropTypes from 'prop-types';
 
 type Props = {
   posts: Post[];
@@ -56,4 +57,17 @@ export const PostsList: React.FC<Props> = ({
       </table>
     </div>
   );
+};
+
+const postShape = PropTypes.shape({
+  id: PropTypes.number.isRequired,
+  userId: PropTypes.number.isRequired,
+  title: PropTypes.string.isRequired,
+  body: PropTypes.string.isRequired,
+});
+
+PostsList.propTypes = {
+  posts: PropTypes.arrayOf(postShape.isRequired).isRequired,
+  onSelect: PropTypes.func.isRequired,
+  selectedPost: postShape,
 };

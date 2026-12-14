@@ -4,6 +4,7 @@ import { NewCommentForm } from './NewCommentForm';
 import { Post } from '../types/Post';
 import { Comment, CommentData } from '../types/Comment';
 import { addComment, deleteComment, getPostComments } from '../api/commentApi';
+import PropTypes from 'prop-types';
 
 type Props = {
   post: Post;
@@ -22,11 +23,28 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
     setComments([]);
     setIsCommentFormOpen(false);
     setDeleteError('');
+    let isCurrent = true;
 
     getPostComments(post.id)
-      .then(setComments)
-      .catch(() => setCommentsError('Something went wrong'))
-      .finally(() => setIsCommentsLoading(false));
+      .then(loadedComments => {
+        if (isCurrent) {
+          setComments(loadedComments);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setCommentsError('Something went wrong');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsCommentsLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
   }, [post.id]);
 
   const handleAddComment = (data: CommentData) => {
@@ -126,4 +144,13 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
       {isCommentFormOpen && <NewCommentForm onAdd={handleAddComment} />}
     </div>
   );
+};
+
+PostDetails.propTypes = {
+  post: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    userId: PropTypes.number.isRequired,
+    title: PropTypes.string.isRequired,
+    body: PropTypes.string.isRequired,
+  }).isRequired,
 };

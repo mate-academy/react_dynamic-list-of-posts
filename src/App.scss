@@ -21,3 +21,23 @@
 .message-body {
   white-space: pre-line;
 }
+
+.dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.dropdown .dropdown-trigger,
+.dropdown .dropdown-menu {
+  position: relative;
+  z-index: 11;
+}
+
+.dropdown .dropdown-menu {
+  position: absolute;
+}

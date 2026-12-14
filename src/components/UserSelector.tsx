@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { User } from '../types/User';
 import classNames from 'classnames';
+import PropTypes from 'prop-types';
 
 type Props = {
   users: User[];
@@ -14,31 +15,21 @@ export const UserSelector: React.FC<Props> = ({
   selectedUser,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('click', handleOutsideClick);
-
-    return () => {
-      document.removeEventListener('click', handleOutsideClick);
-    };
-  }, []);
 
   return (
     <div
       data-cy="UserSelector"
       className={classNames('dropdown', { 'is-active': isOpen })}
-      ref={dropdownRef}
     >
+      {isOpen && (
+        <button
+          type="button"
+          className="dropdown-backdrop"
+          aria-label="Close user selector"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
       <div className="dropdown-trigger">
         <button
           type="button"
@@ -79,4 +70,17 @@ export const UserSelector: React.FC<Props> = ({
       </div>
     </div>
   );
+};
+
+const userShape = PropTypes.shape({
+  id: PropTypes.number.isRequired,
+  name: PropTypes.string.isRequired,
+  email: PropTypes.string.isRequired,
+  phone: PropTypes.string.isRequired,
+});
+
+UserSelector.propTypes = {
+  users: PropTypes.arrayOf(userShape.isRequired).isRequired,
+  onSelect: PropTypes.func.isRequired,
+  selectedUser: userShape,
 };
