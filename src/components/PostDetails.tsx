@@ -3,12 +3,13 @@ import { Loader } from './Loader';
 import { NewCommentForm } from './NewCommentForm';
 import { Post } from '../types/Post';
 import { Comment } from '../types/Comment';
+import PropTypes from 'prop-types';
 
 type Props = {
   post: Post;
 };
 
-export const PostDetails: React.FC<Props> = ({ post }) => {
+export const PostDetails: React.FC<Props> = ({post}) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [hasCommentsError, setHasCommentsError] = useState(false);
@@ -19,6 +20,7 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
     setIsLoadingComments(true);
     setHasCommentsError(false);
     setIsWritingComment(false);
+    setComments([]);
 
     import('../api/comments').then(({ getPostComments }) => {
       getPostComments(post.id)
@@ -129,4 +131,13 @@ export const PostDetails: React.FC<Props> = ({ post }) => {
       )}
     </div>
   );
+};
+
+PostDetails.propTypes = {
+  post: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    userId: PropTypes.number.isRequired,
+    title: PropTypes.string.isRequired,
+    body: PropTypes.string.isRequired,
+  }).isRequired,
 };

@@ -163,6 +163,7 @@ export const NewCommentForm: React.FC<Props> = ({ postId, onAdd }) => {
               setName('');
               setEmail('');
               setBody('');
+              setHasAddCommentError(false);
               setHasTrimmedSubmit(false);
             }}
           >
