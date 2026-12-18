@@ -9,7 +9,7 @@ type Props = {
   post: Post;
 };
 
-export const PostDetails: React.FC<Props> = ({post}) => {
+export const PostDetails: React.FC<Props> = ({ post }) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [hasCommentsError, setHasCommentsError] = useState(false);
@@ -22,12 +22,30 @@ export const PostDetails: React.FC<Props> = ({post}) => {
     setIsWritingComment(false);
     setComments([]);
 
+    let ignore = false;
+
     import('../api/comments').then(({ getPostComments }) => {
       getPostComments(post.id)
-        .then(setComments)
-        .catch(() => setHasCommentsError(true))
-        .finally(() => setIsLoadingComments(false));
+        .then(commentsFromServer => {
+          if (!ignore) {
+            setComments(commentsFromServer);
+          }
+        })
+        .catch(() => {
+          if (!ignore) {
+            setHasCommentsError(true);
+          }
+        })
+        .finally(() => {
+          if (!ignore) {
+            setIsLoadingComments(false);
+          }
+        });
     });
+
+    return () => {
+      ignore = true;
+    };
   }, [post.id]);
 
   const handleCommentDelete = (commentId: number) => {

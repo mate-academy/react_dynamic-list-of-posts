@@ -28,9 +28,11 @@ export const App = () => {
   useEffect(() => {
     if (!selectedUser) {
       setPosts([]);
-
+      setSelectedPost(null);
       return;
     }
+
+    let ignore = false;
 
     setIsLoading(true);
     setHasPostsError(false);
@@ -39,10 +41,26 @@ export const App = () => {
 
     import('./api/posts').then(({ getUserPosts }) => {
       getUserPosts(selectedUser.id)
-        .then(setPosts)
-        .catch(() => setHasPostsError(true))
-        .finally(() => setIsLoading(false));
+        .then(postsFromServer => {
+          if (!ignore) {
+            setPosts(postsFromServer);
+          }
+        })
+        .catch(() => {
+          if (!ignore) {
+            setHasPostsError(true);
+          }
+        })
+        .finally(() => {
+          if (!ignore) {
+            setIsLoading(false);
+          }
+        });
     });
+
+    return () => {
+      ignore = true;
+    };
   }, [selectedUser]);
 
   return (
