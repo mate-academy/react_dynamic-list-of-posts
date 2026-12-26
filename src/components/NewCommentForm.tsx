@@ -3,6 +3,7 @@ import React from 'react';
 import { CommentData } from '../types/Comment';
 import { useCommentForm } from '../hooks/useCommentForm';
 import { ErrorMessage } from '../types/ErrorMessage';
+import PropTypes from 'prop-types';
 
 type Props = {
   isAddingComment: boolean;
@@ -158,4 +159,10 @@ export const NewCommentForm: React.FC<Props> = ({
       )}
     </form>
   );
+};
+
+NewCommentForm.propTypes = {
+  isAddingComment: PropTypes.bool.isRequired,
+  onAdd: PropTypes.func.isRequired,
+  addCommentError: PropTypes.oneOf(Object.values(ErrorMessage)).isRequired,
 };

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { User } from '../types/User';
 import classNames from 'classnames';
+import PropTypes from 'prop-types';
 
 type Props = {
   users: User[];
@@ -77,4 +78,17 @@ export const UserSelector: React.FC<Props> = ({
       </div>
     </>
   );
+};
+
+const userPropType = PropTypes.shape({
+  id: PropTypes.number.isRequired,
+  name: PropTypes.string.isRequired,
+  email: PropTypes.string.isRequired,
+  phone: PropTypes.string.isRequired,
+});
+
+UserSelector.propTypes = {
+  users: PropTypes.arrayOf(userPropType.isRequired).isRequired,
+  currentUser: userPropType,
+  onSelect: PropTypes.func.isRequired,
 };
