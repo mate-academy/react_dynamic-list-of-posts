@@ -1,5 +1,7 @@
 import React from 'react';
 import { Post } from '../types/Post';
+import PropTypes from 'prop-types';
+import { postPropType } from '../types/postPropType';
 
 type Props = {
   userPosts: Post[];
@@ -59,3 +61,9 @@ export const PostsList: React.FC<Props> = ({
     </table>
   </div>
 );
+
+PostsList.propTypes = {
+  userPosts: PropTypes.arrayOf(postPropType.isRequired).isRequired,
+  onSelect: PropTypes.func.isRequired,
+  currentPost: postPropType,
+};

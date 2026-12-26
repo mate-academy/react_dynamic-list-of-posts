@@ -4,6 +4,7 @@ import { NewCommentForm } from './NewCommentForm';
 import { Post } from '../types/Post';
 import { useComments } from '../hooks/useComments';
 import { ErrorMessage } from '../types/ErrorMessage';
+import { postPropType } from '../types/postPropType';
 
 type Props = {
   selectedPost: Post;
@@ -118,4 +119,8 @@ export const PostDetails: React.FC<Props> = ({ selectedPost }) => {
       </div>
     </div>
   );
+};
+
+PostDetails.propTypes = {
+  selectedPost: postPropType.isRequired,
 };

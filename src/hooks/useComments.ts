@@ -1,79 +1,140 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Post } from '../types/Post';
 import { Comment, CommentData } from '../types/Comment';
 import { addComment, deleteComment, getComments } from '../api/getComments';
 import { ErrorMessage } from '../types/ErrorMessage';
 
-export function useComments(postId: Post['id']) {
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<ErrorMessage>(
-    ErrorMessage.None,
-  );
-  const [formIsOpened, setFormIsOpened] = useState(false);
-  const [isAddingComment, setIsAddingComment] = useState(false);
-  const [addCommentError, setAddCommentError] = useState<ErrorMessage>(
-    ErrorMessage.None,
-  );
-  const [failedDeleteIds, setFailedDeleteIds] = useState<number[]>([]);
+type CommentsState = {
+  comments: Comment[];
+  isLoading: boolean;
+  errorMessage: ErrorMessage;
+  formIsOpened: boolean;
+  isAddingComment: boolean;
+  addCommentError: ErrorMessage;
+  failedDeleteIds: number[];
+};
 
-  useEffect(() => {
-    setIsLoading(true);
-    setComments([]);
-    setErrorMessage(ErrorMessage.None);
-    setFormIsOpened(false);
-    setAddCommentError(ErrorMessage.None);
-    setFailedDeleteIds([]);
+const initialState: CommentsState = {
+  comments: [],
+  isLoading: true,
+  errorMessage: ErrorMessage.None,
+  formIsOpened: false,
+  isAddingComment: false,
+  addCommentError: ErrorMessage.None,
+  failedDeleteIds: [],
+};
+
+export function useComments(postId: Post['id']) {
+  const [state, setState] = useState<CommentsState>(initialState);
+  const requestVersion = useRef(0);
+
+  useLayoutEffect(() => {
+    const version = ++requestVersion.current;
+
+    setState(initialState);
 
     getComments(postId)
-      .then(setComments)
-      .catch(() => setErrorMessage(ErrorMessage.CommentsLoading))
-      .finally(() => setIsLoading(false));
+      .then(comments => {
+        if (requestVersion.current !== version) {
+          return;
+        }
+
+        setState(prevState => ({
+          ...prevState,
+          comments,
+          isLoading: false,
+        }));
+      })
+      .catch(() => {
+        if (requestVersion.current !== version) {
+          return;
+        }
+
+        setState(prevState => ({
+          ...prevState,
+          errorMessage: ErrorMessage.CommentsLoading,
+          isLoading: false,
+        }));
+      });
+
+    return () => {
+      requestVersion.current += 1;
+    };
   }, [postId]);
 
+  function setFormIsOpened(formIsOpened: boolean) {
+    setState(prevState => ({
+      ...prevState,
+      formIsOpened,
+    }));
+  }
+
   function handleAddComment(newComment: CommentData) {
-    setIsAddingComment(true);
-    setAddCommentError(ErrorMessage.None);
+    const version = requestVersion.current;
+
+    setState(prevState => ({
+      ...prevState,
+      isAddingComment: true,
+      addCommentError: ErrorMessage.None,
+    }));
 
     return addComment({ ...newComment, postId })
       .then(response => {
-        setComments(prevComments => [...prevComments, response]);
+        if (requestVersion.current !== version) {
+          return false;
+        }
+
+        setState(prevState => ({
+          ...prevState,
+          comments: [...prevState.comments, response],
+          isAddingComment: false,
+        }));
 
         return true;
       })
       .catch(() => {
-        setAddCommentError(ErrorMessage.CommentAdding);
+        if (requestVersion.current !== version) {
+          return false;
+        }
+
+        setState(prevState => ({
+          ...prevState,
+          addCommentError: ErrorMessage.CommentAdding,
+          isAddingComment: false,
+        }));
 
         return false;
-      })
-      .finally(() => setIsAddingComment(false));
+      });
   }
 
   function handleDeleteComment(commentToDelete: Comment) {
     const { id } = commentToDelete;
+    const version = requestVersion.current;
 
-    setFailedDeleteIds(prevIds => prevIds.filter(failedId => failedId !== id));
-
-    setComments(prevComments =>
-      prevComments.filter(comment => comment.id !== id),
-    );
+    setState(prevState => ({
+      ...prevState,
+      failedDeleteIds: prevState.failedDeleteIds.filter(
+        failedId => failedId !== id,
+      ),
+      comments: prevState.comments.filter(comment => comment.id !== id),
+    }));
 
     deleteComment(id).catch(() => {
-      setComments(prevComments => [...prevComments, commentToDelete]);
+      if (requestVersion.current !== version) {
+        return;
+      }
 
-      setFailedDeleteIds(prevIds => [...prevIds, id]);
+      setState(prevState => ({
+        ...prevState,
+        comments: [...prevState.comments, commentToDelete],
+        failedDeleteIds: [...prevState.failedDeleteIds, id],
+      }));
     });
   }
 
   return {
-    comments,
-    isLoading,
-    errorMessage,
-    formIsOpened,
+    ...state,
     setFormIsOpened,
-    isAddingComment,
-    addCommentError,
-    failedDeleteIds,
     handleAddComment,
     handleDeleteComment,
   };
