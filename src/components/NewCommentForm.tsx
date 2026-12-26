@@ -1,8 +1,26 @@
+import classNames from 'classnames';
 import React from 'react';
+import { CommentData } from '../types/Comment';
+import { useCommentForm } from '../hooks/useCommentForm';
+import { ErrorMessage } from '../types/ErrorMessage';
+import PropTypes from 'prop-types';
 
-export const NewCommentForm: React.FC = () => {
+type Props = {
+  isAddingComment: boolean;
+  onAdd: (newComment: CommentData) => Promise<boolean>;
+  addCommentError: ErrorMessage;
+};
+
+export const NewCommentForm: React.FC<Props> = ({
+  isAddingComment,
+  onAdd,
+  addCommentError,
+}) => {
+  const { formData, formErrors, handleSubmit, handleChange, handleClear } =
+    useCommentForm(onAdd);
+
   return (
-    <form data-cy="NewCommentForm">
+    <form data-cy="NewCommentForm" onSubmit={handleSubmit}>
       <div className="field" data-cy="NameField">
         <label className="label" htmlFor="comment-author-name">
           Author Name
@@ -12,26 +30,34 @@ export const NewCommentForm: React.FC = () => {
           <input
             type="text"
             name="name"
+            value={formData.name}
             id="comment-author-name"
             placeholder="Name Surname"
-            className="input is-danger"
+            className={classNames('input', {
+              'is-danger': formErrors.name,
+            })}
+            onChange={event => handleChange('name', event.target.value)}
           />
 
           <span className="icon is-small is-left">
             <i className="fas fa-user" />
           </span>
 
-          <span
-            className="icon is-small is-right has-text-danger"
-            data-cy="ErrorIcon"
-          >
-            <i className="fas fa-exclamation-triangle" />
-          </span>
+          {formErrors.name && (
+            <span
+              className="icon is-small is-right has-text-danger"
+              data-cy="ErrorIcon"
+            >
+              <i className="fas fa-exclamation-triangle" />
+            </span>
+          )}
         </div>
 
-        <p className="help is-danger" data-cy="ErrorMessage">
-          Name is required
-        </p>
+        {formErrors.name && (
+          <p className="help is-danger" data-cy="ErrorMessage">
+            {formErrors.name}
+          </p>
+        )}
       </div>
 
       <div className="field" data-cy="EmailField">
@@ -43,26 +69,34 @@ export const NewCommentForm: React.FC = () => {
           <input
             type="text"
             name="email"
+            value={formData.email}
             id="comment-author-email"
             placeholder="email@test.com"
-            className="input is-danger"
+            className={classNames('input', {
+              'is-danger': formErrors.email,
+            })}
+            onChange={event => handleChange('email', event.target.value)}
           />
 
           <span className="icon is-small is-left">
             <i className="fas fa-envelope" />
           </span>
 
-          <span
-            className="icon is-small is-right has-text-danger"
-            data-cy="ErrorIcon"
-          >
-            <i className="fas fa-exclamation-triangle" />
-          </span>
+          {formErrors.email && (
+            <span
+              className="icon is-small is-right has-text-danger"
+              data-cy="ErrorIcon"
+            >
+              <i className="fas fa-exclamation-triangle" />
+            </span>
+          )}
         </div>
 
-        <p className="help is-danger" data-cy="ErrorMessage">
-          Email is required
-        </p>
+        {formErrors.email && (
+          <p className="help is-danger" data-cy="ErrorMessage">
+            {formErrors.email}
+          </p>
+        )}
       </div>
 
       <div className="field" data-cy="BodyField">
@@ -74,30 +108,61 @@ export const NewCommentForm: React.FC = () => {
           <textarea
             id="comment-body"
             name="body"
+            value={formData.body}
             placeholder="Type comment here"
-            className="textarea is-danger"
+            className={classNames('textarea', {
+              'is-danger': formErrors.body,
+            })}
+            onChange={event => handleChange('body', event.target.value)}
           />
         </div>
 
-        <p className="help is-danger" data-cy="ErrorMessage">
-          Enter some text
-        </p>
+        {formErrors.body && (
+          <p className="help is-danger" data-cy="ErrorMessage">
+            {formErrors.body}
+          </p>
+        )}
       </div>
 
       <div className="field is-grouped">
         <div className="control">
-          <button type="submit" className="button is-link is-loading">
+          <button
+            type="submit"
+            className={classNames('button', 'is-link', {
+              'is-loading': isAddingComment,
+            })}
+          >
             Add
           </button>
         </div>
 
         <div className="control">
           {/* eslint-disable-next-line react/button-has-type */}
-          <button type="reset" className="button is-link is-light">
+          <button
+            type="reset"
+            className="button is-link is-light"
+            onClick={handleClear}
+          >
             Clear
           </button>
         </div>
       </div>
+
+      {addCommentError && (
+        <div className="notification is-danger is-light mt-4">
+          <p>{addCommentError}</p>
+
+          <button type="submit" className="button is-danger is-small mt-3">
+            Retry
+          </button>
+        </div>
+      )}
     </form>
   );
+};
+
+NewCommentForm.propTypes = {
+  isAddingComment: PropTypes.bool.isRequired,
+  onAdd: PropTypes.func.isRequired,
+  addCommentError: PropTypes.oneOf(Object.values(ErrorMessage)).isRequired,
 };
